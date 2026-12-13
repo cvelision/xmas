@@ -3,13 +3,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
-import { Trash2, Plus, Sparkles, Minus } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Trash2, Plus, Sparkles, Minus, Upload } from 'lucide-react';
 
 export interface DecorationItem {
   id: string;
   shape: string;
   color: string;
+  imageUrl?: string;
   x: number;
   y: number;
   size: number;
@@ -82,6 +83,7 @@ interface TreeDecorationsProps {
 export function TreeDecorations({ decorations, setDecorations, activeId, setActiveId }: TreeDecorationsProps) {
   const [selectedColor, setSelectedColor] = useState(VINTAGE_COLORS[0].hex);
   const [selectedShape, setSelectedShape] = useState<string>('bauble');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleAddDecoration = () => {
     const newDec: DecorationItem = {
@@ -96,6 +98,30 @@ export function TreeDecorations({ decorations, setDecorations, activeId, setActi
     setActiveId(newDec.id);
   };
 
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const dataUrl = event.target?.result as string;
+      const newDec: DecorationItem = {
+        id: Math.random().toString(36).substring(2, 9),
+        shape: 'custom_png',
+        color: selectedColor,
+        imageUrl: dataUrl,
+        x: 50 + (Math.random() * 20 - 10),
+        y: 45 + (Math.random() * 30 - 15),
+        size: 50,
+      };
+      setDecorations((prev) => [...prev, newDec]);
+      setActiveId(newDec.id);
+    };
+    reader.readAsDataURL(file);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
   const handleDeleteActive = () => {
     if (!activeId) return;
     setDecorations((prev) => prev.filter((d) => d.id !== activeId));
@@ -107,7 +133,7 @@ export function TreeDecorations({ decorations, setDecorations, activeId, setActi
     setDecorations((prev) =>
       prev.map((item) =>
         item.id === activeId
-          ? { ...item, size: Math.max(16, Math.min(85, item.size + delta)) }
+          ? { ...item, size: Math.max(16, Math.min(150, item.size + delta)) }
           : item
       )
     );
@@ -142,12 +168,29 @@ export function TreeDecorations({ decorations, setDecorations, activeId, setActi
         </div>
       )}
 
-      {/* Decoration Tools (Transparent / Minimal background) */}
+      {/* Decoration Tools */}
       <div className="w-full bg-transparent p-2 md:p-4 flex flex-col gap-3">
-        {/* Shape Selector with Scrollable Grid for 35+ shapes */}
+        {/* Custom PNG Upload Section */}
+        <div className="flex flex-col gap-1">
+          <input
+            type="file"
+            accept="image/png, image/*"
+            ref={fileInputRef}
+            onChange={handleFileUpload}
+            className="hidden"
+          />
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full py-2.5 bg-stone-800/90 hover:bg-stone-700 text-amber-200 font-medium rounded-xl shadow transition-all flex items-center justify-center gap-2 text-xs uppercase border border-amber-500/30"
+          >
+            <Upload className="w-4 h-4" /> Upload Custom PNG Ornament
+          </button>
+        </div>
+
+        {/* Shape Selector with Scrollable Grid */}
         <div className="flex flex-col gap-1">
           <div className="flex justify-between items-center px-1">
-            <span className="text-xs text-amber-200/90 font-serif tracking-wider uppercase">Select Shape (35+ Options)</span>
+            <span className="text-xs text-amber-200/90 font-serif tracking-wider uppercase">Select Vintage Shape (35+ Options)</span>
             <span className="text-[11px] text-stone-400">Scroll to explore</span>
           </div>
           <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5 max-h-48 overflow-y-auto pr-1 custom-scrollbar">
